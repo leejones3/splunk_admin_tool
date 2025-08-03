@@ -1,0 +1,154 @@
+# .github/workflows/test.yml
+# Continuous Integration workflow for testing
+
+name: Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    name: Test on Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ['3.8', '3.9', '3.10', '3.11']
+        
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+        
+    - name: Install system dependencies (Linux)
+      if: runner.os == 'Linux'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y python3-tk
+        
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+        
+    - name: Lint with flake8
+      run: |
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+        
+    - name: Format check with black
+      run: |
+        black --check .
+        
+    - name: Type check with mypy
+      run: |
+        mypy splunk_admin.py --ignore-missing-imports
+        
+    - name: Test with pytest
+      run: |
+        python -m pytest test_splunk_admin.py -v
+        
+    - name: Security check with bandit
+      run: |
+        pip install bandit
+        bandit -r . -f json -o security-report.json || true
+        
+    - name: Upload test results
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: test-results-${{ matrix.os }}-${{ matrix.python-version }}
+        path: |
+          security-report.json
+          .coverage
+        retention-days: 7
+
+---
+
+# README-GITHUB-SETUP.md
+# How to Set Up Automated Package Building
+
+## Quick Setup Instructions:
+
+### 1. Create GitHub Repository
+```bash
+# Create new repository on GitHub, then:
+git init
+git remote add origin https://github.com/yourusername/splunk-admin-tool.git
+```
+
+### 2. Add Files to Repository
+```bash
+# Copy all the files from the artifacts
+# Then commit and push:
+git add .
+git commit -m "Initial commit: Advanced Splunk Administrator Tool"
+git push -u origin main
+```
+
+### 3. Create Release
+```bash
+# Tag and push a version to trigger package building:
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+### 4. Download Built Packages
+After the GitHub Actions workflow completes:
+
+1. Go to your repository's **Actions** tab
+2. Click on the successful "Build and Release Packages" workflow run
+3. Download artifacts:
+   - `deb-package` - Contains the .DEB file
+   - `msi-package` - Contains the .MSI file
+   - `executable-Linux/Windows/macOS` - Contains standalone executables
+
+### 5. Access from Releases
+If you tagged a version (like v1.0.0), the packages will also be available in the **Releases** section of your GitHub repository.
+
+## Alternative: Download from GitHub Actions
+
+If you don't want to create a release, you can still get the packages:
+
+1. Push code to repository
+2. Go to **Actions** tab
+3. Click on the latest workflow run
+4. Download the artifacts from the bottom of the page
+
+## Workflow Features:
+
+✅ **Automatic Building**: Builds on every tag push
+✅ **Multi-Platform**: Creates packages for Linux, Windows, and macOS
+✅ **Quality Checks**: Runs tests, linting, and security scans
+✅ **Release Creation**: Automatically creates GitHub releases with packages
+✅ **Artifact Storage**: Stores packages for 30 days
+✅ **Cross-Platform Testing**: Tests on multiple Python versions and OS combinations
+
+## Manual Building (Alternative):
+
+If you prefer to build locally:
+
+### Linux (for .DEB):
+```bash
+sudo apt-get install dpkg-dev build-essential python3-tk
+pip install -r requirements.txt pyinstaller
+python build_packages.py deb
+```
+
+### Windows (for .MSI):
+```batch
+# Install WiX Toolset from https://wixtoolset.org/releases/
+pip install -r requirements.txt pyinstaller
+python build_packages.py msi
+```
+
+The built packages will be in the `dist/` directory.

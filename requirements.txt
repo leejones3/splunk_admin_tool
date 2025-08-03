@@ -1,0 +1,8 @@
+# Core dependencies
+aiohttp>=3.8.0
+cryptography>=3.4.8
+requests>=2.25.1
+Pillow>=8.3.2
+python-dateutil>=2.8.2
+configparser>=5.0.2
+aiofiles>=0.7.0

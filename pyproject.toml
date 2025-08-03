@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "splunk-admin-tool"
+version = "1.0.0"
+description = "Advanced Splunk Administrator Tool"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Splunk Admin Tool Team", email = "support@splunk-admin-tool.com"}
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.8",
+]
+requires-python = ">=3.8"
+dependencies = [
+    "aiohttp>=3.8.0",
+    "cryptography>=3.4.8",
+    "requests>=2.25.1",
+    "Pillow>=8.3.2",
+]
+
+[project.scripts]
+splunk-admin-tool = "splunk_admin:main"
+
+[tool.black]
+line-length = 88
+target-version = ['py38']
+
+[tool.pytest.ini_options]
+minversion = "6.0"
+addopts = "-ra -q"
+testpaths = ["tests"]
